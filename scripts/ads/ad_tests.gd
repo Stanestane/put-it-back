@@ -91,6 +91,7 @@ func run(game) -> bool:
 	manager.rounds = 3
 	manager.gameplay_seconds = 10
 	game._advance_after_result()
+	var expected_next_round: float = game.round_time_limit()
 	await game.get_tree().process_frame
 	var before: float = game.remaining
 	game._process(2.0)
@@ -102,7 +103,7 @@ func run(game) -> bool:
 	check(game.state == "ad", "Dismissal cannot start background round")
 	game._notification(game.NOTIFICATION_APPLICATION_FOCUS_IN)
 	game._process(0.1)
-	check(game.state == "play" and game.remaining == 5.0, "Resume with full round timer")
+	check(game.state == "play" and game.remaining == expected_next_round, "Resume with full next-round timer")
 	fake.closed.emit()
 	check(not game.resume_after_ad, "Late dismissal cannot restart round")
 	game.ads = null

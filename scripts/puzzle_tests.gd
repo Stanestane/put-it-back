@@ -309,6 +309,6 @@ func run_round(id: int) -> bool:
 		var index = 0
 		button(game.pieces[index].pos,true)
 		motion(game.pieces[index].pos+Vector2(60,100))
-		game._process(5.01)
+		game._process(game.round_duration + 0.01)
 		check(game.state == "lose" and game.interaction.held == -1,"Timeout retained active drag")
 	return failures == 0

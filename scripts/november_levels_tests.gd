@@ -57,7 +57,7 @@ func run(game) -> bool:
 				for p in movable: check(p.name == p.correct_name,"Solved grocery still faces backward")
 			check(input.failures == 0,"Feedback input regression")
 			game.start_round(id)
-			game._process(5.01)
+			game._process(game.round_duration + 0.01)
 			check(game.state == "lose","Feedback level did not time out")
 	check(reversed_products.size() == 5,"Not all five grocery backs were tested")
 	var knives_seen = {}
@@ -99,7 +99,7 @@ func run(game) -> bool:
 					if game.pieces[i].faults == 0: continue
 					input.button(game.pieces[i].pos,true)
 					input.motion(game.pieces[i].home)
-					game._process(5.01)
+					game._process(game.round_duration + 0.01)
 					input.button(game.pieces[i].home,false)
 					check(game.state == "lose" and game.interaction.held == -1,"Timeout commits knife drag")
 					break
@@ -122,7 +122,7 @@ func run(game) -> bool:
 					check(p.target == p.home and p.rotation_target == p.goal,"Solved object is misaligned")
 			check(input.failures == 0,"November input regression")
 			game.start_round(id)
-			game._process(5.01)
+			game._process(game.round_duration + 0.01)
 			check(game.state == "lose","November round did not time out")
 	check(knives_seen.size() == 6,"Randomized tests did not cover every knife shape")
 	for failure in failures: push_error("November levels: "+failure)
@@ -164,7 +164,7 @@ func test_bedtime(game) -> void:
 		check(input.failures == 0,"Bedtime input regression")
 		game.start_round(30)
 		var timed_out_faults: int = game.fault_count()
-		game._process(5.01)
+		game._process(game.round_duration + 0.01)
 		for p in game.pieces:
 			if p.faults > 0: input.click(p.pos)
 		check(game.state == "lose" and game.fault_count() == timed_out_faults,"Timeout accepts bedtime repair")

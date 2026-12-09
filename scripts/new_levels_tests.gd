@@ -98,7 +98,7 @@ func run(game) -> bool:
 				check(p.target == p.home and p.rotation_target == p.goal,"Solved piece did not return home")
 				if id == 25 and p.mode == "close": check(p.size == Vector2(950,550),"Closed drawer has the wrong dimensions")
 			game.start_round(id)
-			game._process(5.01)
+			game._process(game.round_duration + 0.01)
 			check(game.state == "lose","New level did not time out")
 	for failure in failures: push_error("New levels: " + failure)
 	if failures.is_empty(): print("NEW LEVEL TESTS PASSED: menu reachability, artwork, mouse/touch solves, drawer depths, timeouts")

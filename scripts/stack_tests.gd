@@ -58,6 +58,6 @@ func test_alignment(id: int) -> void:
 func run_round(id: int) -> bool:
 	test_alignment(id)
 	game.start_round(id)
-	game._process(5.01)
+	game._process(game.round_duration + 0.01)
 	input.check(game.state == "lose" and game.interaction.held == -1,"Timeout did not stop the stack puzzle")
 	return input.failures == 0

@@ -11,6 +11,9 @@ const YELLOW = Color("fff869")
 const MENU_BLUE = Color("6daab4")
 const MENU_DARK = Color("64a2ad")
 const ORANGE = Color("ffb85b")
+const START_TIME = 10.0
+const MIN_TIME = 3.0
+const TIME_STEP = 0.5
 const LEVELS = [1,2,3,4,5,6,7,107,8,9,109,10,11,12,13,14,114,15,16,17,18,19,20,120,21,22,23,24,25,26,27,28,29,30]
 const NAMES = {1:"Fireplace",2:"Elevator",3:"Plate stack",4:"Tower",5:"Garden",6:"Road junction",7:"Switches",107:"Eight switches",8:"Handles",9:"Tools",109:"Tool sizes",10:"Pencils",11:"Cakes",12:"Ceramics",13:"Windows",14:"Ribbons",114:"Circles",15:"Brick arch",16:"Manhole",17:"Grocery shelf",18:"Pills",19:"Hexagons",20:"Cookie facing",120:"Cookie shift",21:"Bathroom",22:"Bookshelf",23:"Paint tubes",24:"Juice bottles",25:"Drawers",26:"Dessert picture",27:"Dining chairs",28:"Knife shapes",29:"Ice creams",30:"Bedtime"}
 const ExtraLevels = preload("res://scripts/extra_levels.gd")
@@ -30,10 +33,12 @@ var pieces: Array[Dictionary] = []
 var background = ""
 var state = "splash"
 var level = -1
-var remaining = 5.0
+var remaining = START_TIME
+var round_duration = START_TIME
 var phase = 0.0
 var prompt = ""
 var score = 0
+var rounds_started = 0
 var best = 0
 var practice = false
 var paused = false
@@ -155,6 +160,10 @@ func disturb(count: int = 0) -> void:
 			p.target = p.home + Vector2(offset * [-1,1].pick_random(),0)
 			p.pos = p.target
 
+func round_time_limit() -> float:
+	# Every normal round gets half a second less, regardless of the previous result.
+	return START_TIME if practice else maxf(MIN_TIME, START_TIME - TIME_STEP * rounds_started)
+
 func start_round(id: int = -1) -> void:
 	# Legacy practice shortcuts cannot reopen the removed size-ordering puzzle.
 	if id >= 0 and id not in LEVELS: id = 3 if id == 103 else LEVELS[0]
@@ -166,7 +175,9 @@ func start_round(id: int = -1) -> void:
 	interaction.reset()
 	pieces.clear()
 	background = "Background_Level%d" % level
-	remaining = 5.0
+	round_duration = round_time_limit()
+	remaining = round_duration
+	if not practice: rounds_started += 1
 	phase = 0.0
 	state = "play"
 	paused = false
@@ -329,6 +340,7 @@ func tap(point: Vector2) -> void:
 		elif Rect2(680,3040,1140,430).has_point(point):
 			practice = false
 			score = 0
+			rounds_started = 0
 			start_round()
 		elif Rect2(680,3540,1140,430).has_point(point):
 			select_scroll = 0
@@ -668,13 +680,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	interaction.draw_drag()
 	draw_rect(Rect2(0,0,SIZE.x,120),INK)
-	draw_rect(Rect2(25,25,(SIZE.x-50)*remaining/5.0,65),PINK if remaining < 1.7 else CREAM)
+	draw_rect(Rect2(25,25,(SIZE.x-50)*remaining/round_duration,65),PINK if remaining < 1.7 else CREAM)
 	var pause_style = StyleBoxFlat.new()
 	pause_style.bg_color = CREAM
 	pause_style.set_corner_radius_all(35)
 	draw_style_box(pause_style,Rect2(2140,140,250,150))
 	text_in_box("II",Rect2(2140,140,250,150),105,TEAL)
-	if state == "play" and remaining > 4.15: caption(prompt,430,145,TEAL)
+	if state == "play" and remaining > round_duration - 0.85: caption(prompt,430,145,TEAL)
 	if state == "win": caption("GREAT!",2500,300,SUCCESS)
 	if state == "lose":
 		draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0,0,0,0.25))
@@ -731,6 +743,25 @@ func menu_style() -> StyleBoxFlat:
 	return style
 
 func self_test() -> void:
+	practice = false
+	for round_index in [0, 1, 2, 13, 14, 15, 25]:
+		rounds_started = round_index
+		start_round(1)
+		assert(is_equal_approx(remaining, maxf(MIN_TIME, START_TIME - TIME_STEP * round_index)))
+	practice = true
+	start_round(1)
+	assert(is_equal_approx(remaining, START_TIME))
+	practice = false
+	score = 0
+	rounds_started = 0
+	start_round(1)
+	finish(true)
+	start_round(2)
+	assert(is_equal_approx(remaining, 9.5))
+	finish(false)
+	start_round(3)
+	assert(is_equal_approx(remaining, 9.0))
+	rounds_started = 0
 	if not await preload("res://scripts/ads/ad_tests.gd").new().run(self):
 		get_tree().quit(1)
 		return
@@ -784,7 +815,7 @@ func self_test() -> void:
 				get_tree().quit(1)
 				return
 		start_round(id)
-		_process(5.01)
+		_process(round_duration + 0.01)
 		assert(state == "lose")
 	print("SELF TEST PASSED: %d levels, 20 randomized solves each, all timeouts; mouse/touch ordering, placement, swaps, subtle imperfections, cookie facing, horizontal stack faults, invalid drops, cancellation, and pointer ownership" % LEVELS.size())
 	get_tree().quit()

@@ -1,5 +1,9 @@
 # Put It Back — Godot
 
+## Countdown edition
+
+This is a separate copy of the game; the original five-second version remains in the sibling `Put It Back` folder. In normal Play, the first round has **10 seconds**. Every subsequent round has **0.5 seconds less** (10, 9.5, 9, …), whether the preceding round was won or timed out. The limit reaches **3 seconds on round 15** and stays there. Starting a new game resets it to 10 seconds. Level-picker practice always uses 10 seconds. The timer bar scales to each round's actual limit. The Android package ID is `com.vdsystem.putitback.countdown`, so it installs alongside the original app.
+
 Native Godot 4.7.2 portrait microgames, ported from the original HTML canvas / Capacitor project. Open `project.godot` and press F6/F5, or run the Windows executable.
 
 The [complete backend documentation](backend/README.md) covers architecture, API events, dashboard metrics, operations and backup/recovery. The [client integration guide](backend/docs/client-integration.md) documents the implemented Godot telemetry, configuration, collection controls, offline delivery and tests. The [deployment record](docs/telemetry-deployment.md) records the server setup; the [telemetry plan](docs/telemetry-plan.md) preserves the broader roadmap.
@@ -26,7 +30,7 @@ Version **1.7.0** adds **Bedtime (30)** from the supplied bedroom artwork: tap c
 
 The December menu refresh follows `Downloads/put it back improvements.png`: the title screen has separate **Play** and **Levels** buttons plus the saved best streak and a flame icon; Levels opens a two-column, swipe/scrollable picker with a back button. Its thumbnails use aspect-correct cutouts from all 34 actual level renders in `assets/level_crops/`, rather than stretching single sprites. During a round, **II** opens a dimmed pause screen with explicit **Resume** and **Menu** buttons. Mouse wheel, mouse drag, and touch swipe scroll the picker. The 34 existing puzzle variants and their practice behavior are unchanged.
 
-Fix each scene within five seconds. Tap puzzles use a click or tap; books, pencils, paint tubes, juice bottles, knife shapes, and the garden use dragging with a mouse or one finger. Success and timeout both advance automatically. The main menu's **Levels** starts repeating practice rounds. Use **II**, Escape, or Android Back to pause; use **Resume** or **Menu** on the pause screen. Best streak is saved locally. Touch and mouse use the same logical coordinates; portrait artwork is preserved with letterboxing.
+Fix each scene within its countdown limit. Tap puzzles use a click or tap; books, pencils, paint tubes, juice bottles, knife shapes, and the garden use dragging with a mouse or one finger. Success and timeout both advance automatically. The main menu's **Levels** starts repeating practice rounds. Use **II**, Escape, or Android Back to pause; use **Resume** or **Menu** on the pause screen. Best streak is saved locally. Touch and mouse use the same logical coordinates; portrait artwork is preserved with letterboxing.
 
 - **Hexagons (19):** blue petals surround red centers in a full-screen flower pattern, with cream tiles between flowers. A red center and a cream tile start exchanged. Tap either misplaced tile to restore the pair. Correct tiles stay unchanged.
 - **Pencils (10) and books (22):** one item starts inserted out of order. Drag it to the appropriate position in the color sequence or book sequence. Items between its old and new positions shift; the surrounding objects preview the insertion without a yellow highlight. Valid incorrect insertions remain incorrect, while drops outside the row return the item to its previous position.

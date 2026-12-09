@@ -7,14 +7,35 @@ func check(ok: bool, message: String) -> void:
 
 func run(game) -> bool:
 	check(game.LEVELS.size() == 34,"Expected 34 playable variants")
+	game.state = "splash"
+	game.tap(Vector2(1250,3750))
+	check(game.state == "select","Levels button did not open the picker")
+	game.select_pointer_event(Vector2(1250,3500),0,true)
+	game.select_pointer_move(Vector2(1250,2700))
+	game.select_pointer_event(Vector2(1250,2700),0,false)
+	check(game.state == "select" and game.select_scroll > 0,"Level picker touch swipe did not scroll")
+	game.tap(Vector2(225,250))
+	check(game.state == "splash","Level picker back button did not return to menu")
+	game.tap(Vector2(1250,3250))
+	check(game.state == "play" and not game.practice,"Play button did not start random play")
+	game.tap(Vector2(2250,210))
+	check(game.paused,"Gameplay pause button did not pause")
+	game.tap(Vector2(1250,2450))
+	check(not game.paused and game.state == "play","Pause overlay resume button failed")
+	game.tap(Vector2(2250,210))
+	game.tap(Vector2(1250,2950))
+	check(game.state == "splash" and not game.paused,"Pause overlay Menu button failed")
 	for i in game.LEVELS.size():
+		check(ResourceLoader.exists("res://assets/level_crops/level_%d.png" % game.LEVELS[i]),"Missing level scene cutout")
+		game.select_scroll = clampf(int(i/2)*310-3200,0,game.select_scroll_max())
 		var rect: Rect2 = game.level_button_rect(i)
-		check(rect.end.y < 4750,"Level picker overlaps its footer")
+		check(rect.position.y >= 680 and rect.end.y <= 4710,"Level picker card is outside the scroll viewport")
 		game.state = "select"
 		var input = preload("res://scripts/puzzle_tests.gd").new(game,i%2 == 0)
 		input.click(rect.get_center())
 		check(game.level == game.LEVELS[i] and game.state == "play" and game.practice,"Level picker selected the wrong puzzle")
-	for point in [Vector2(1230,700),Vector2(2400,4900),Vector2(1800,4700)]:
+	game.select_scroll = 0
+	for point in [Vector2(1250,700),Vector2(2400,4900),Vector2(1800,4800)]:
 		game.state = "select"
 		game.tap(point)
 		check(game.state == "select","Empty menu space selected a level")

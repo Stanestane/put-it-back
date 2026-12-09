@@ -8,6 +8,9 @@ const TEAL = Color("203e43")
 const SUCCESS = Color("31594a")
 const RETRY = Color("87473d")
 const YELLOW = Color("fff869")
+const MENU_BLUE = Color("6daab4")
+const MENU_DARK = Color("64a2ad")
+const ORANGE = Color("ffb85b")
 const LEVELS = [1,2,3,4,5,6,7,107,8,9,109,10,11,12,13,14,114,15,16,17,18,19,20,120,21,22,23,24,25,26,27,28,29,30]
 const NAMES = {1:"Fireplace",2:"Elevator",3:"Plate stack",4:"Tower",5:"Garden",6:"Road junction",7:"Switches",107:"Eight switches",8:"Handles",9:"Tools",109:"Tool sizes",10:"Pencils",11:"Cakes",12:"Ceramics",13:"Windows",14:"Ribbons",114:"Circles",15:"Brick arch",16:"Manhole",17:"Grocery shelf",18:"Pills",19:"Hexagons",20:"Cookie facing",120:"Cookie shift",21:"Bathroom",22:"Bookshelf",23:"Paint tubes",24:"Juice bottles",25:"Drawers",26:"Dessert picture",27:"Dining chairs",28:"Knife shapes",29:"Ice creams",30:"Bedtime"}
 const ExtraLevels = preload("res://scripts/extra_levels.gd")
@@ -37,6 +40,10 @@ var paused = false
 var elapsed = 0.0
 var splash_angle = 0.04
 var testing = false
+var select_scroll = 0.0
+var select_press = Vector2.ZERO
+var select_dragging = false
+var select_pointer = -2
 var font = preload("res://assets/fonts/COOPERB.TTF")
 
 func _ready() -> void:
@@ -315,33 +322,40 @@ func tap(point: Vector2) -> void:
 		queue_redraw()
 		return
 	if state == "splash":
-		if Rect2(50,4800,1125,200).has_point(point):
+		if Rect2(50,4780,1125,200).has_point(point):
 			state = "usage"
-		elif ads != null and ads.privacy_required() and Rect2(1250,4800,1200,200).has_point(point):
+		elif ads != null and ads.privacy_required() and Rect2(1250,4780,1200,200).has_point(point):
 			ads.show_privacy()
-		elif Rect2(650,3190,1200,650).has_point(point):
+		elif Rect2(680,3040,1140,430).has_point(point):
 			practice = false
 			score = 0
 			start_round()
-		elif Rect2(650,4230,1200,400).has_point(point): state = "select"
+		elif Rect2(680,3540,1140,430).has_point(point):
+			select_scroll = 0
+			state = "select"
 		else: splash_angle = -splash_angle*1.1
 		return
 	if state == "select":
+		if Rect2(100,110,310,300).has_point(point):
+			state = "splash"
+			return
+		if point.y < 680 or point.y > 4710: return
 		for i in LEVELS.size():
 			if level_button_rect(i).has_point(point):
 				practice = true
 				start_round(LEVELS[i])
 				break
 		return
-	if point.y < 310 and point.x > 2090:
-		interaction.cancel()
-		paused = not paused
-		return
 	if paused:
-		if point.y > 2600:
-			if not testing: Telemetry.finish_round("abandoned")
+		if Rect2(680,2240,1140,440).has_point(point): paused = false
+		elif Rect2(680,2760,1140,460).has_point(point):
+			if state == "play" and not testing: Telemetry.finish_round("abandoned")
 			state = "splash"
 			paused = false
+		return
+	if point.y < 310 and point.x > 2090:
+		interaction.cancel()
+		paused = true
 		return
 	if state != "play": return
 	# Tap actions resolve immediately; drag actions are counted on release.
@@ -430,6 +444,23 @@ func finish(won: bool) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not app_foreground or state == "ad" or (ads != null and ads.busy): return
+	if state == "select":
+		if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] and event.pressed:
+			select_scroll = clampf(select_scroll + (-310 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 310),0,select_scroll_max())
+			queue_redraw()
+			return
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+			select_pointer_event(event.position/scale,-1,event.pressed)
+			return
+		if event is InputEventScreenTouch:
+			select_pointer_event(event.position/scale,event.index,event.pressed)
+			return
+		if event is InputEventMouseMotion and select_pointer == -1 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			select_pointer_move(event.position/scale)
+			return
+		if event is InputEventScreenDrag and select_pointer == event.index:
+			select_pointer_move(event.position/scale)
+			return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		interaction.cancel()
 		if state in ["select", "usage"]: state = "splash"
@@ -445,6 +476,26 @@ func _input(event: InputEvent) -> void:
 		else: interaction.pointer_up(event.position/scale,event.index)
 	elif event is InputEventScreenDrag:
 		interaction.pointer_move(event.position/scale,event.index)
+
+func select_scroll_max() -> float:
+	return maxf(0,700+ceili(LEVELS.size()/2.0)*310-4710)
+
+func select_pointer_event(point: Vector2, pointer: int, pressed: bool) -> void:
+	if pressed:
+		if select_pointer != -2: return
+		select_pointer = pointer
+		select_press = point
+		select_dragging = false
+	elif pointer == select_pointer:
+		if not select_dragging: tap(point)
+		select_pointer = -2
+
+func select_pointer_move(point: Vector2) -> void:
+	if point.distance_to(select_press) > 30: select_dragging = true
+	if select_dragging:
+		select_scroll = clampf(select_scroll + select_press.y-point.y,0,select_scroll_max())
+		select_press = point
+		queue_redraw()
 
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
@@ -570,34 +621,43 @@ func _draw() -> void:
 		return
 	if state == "splash":
 		picture("Background_Splash_Screen",Rect2(Vector2.ZERO,SIZE))
-		draw_set_transform(Vector2(1250.5,995.3),splash_angle+sin(elapsed*1.6)*0.008)
-		picture("Picture_Splash_Screen",Rect2(-780.5,-175.3,1561,1753))
+		draw_set_transform(Vector2(1250.5,740),splash_angle+sin(elapsed*1.6)*0.008)
+		picture("Picture_Splash_Screen",Rect2(-700,30,1400,1580))
 		draw_set_transform(Vector2.ZERO)
-		label("PUT IT BACK",520,240,TEAL)
-		var play_rect = Rect2(740.5,3229,1020,442)
-		var play_style = StyleBoxFlat.new()
-		play_style.bg_color = CREAM
-		play_style.border_color = TEAL
-		play_style.set_border_width_all(18)
-		play_style.set_corner_radius_all(210)
-		draw_style_box(play_style,play_rect)
-		text_in_box("Play",play_rect,270,TEAL)
-		label("5 SECONDS. FIX THE SCENE.",4050,110,TEAL)
-		label("CHOOSE LEVEL",4490,135,TEAL)
-		label("BEST STREAK  %d" % best,4720,90,TEAL)
-		text_in_box("Usage data: " + ("on" if Telemetry.collecting() else "off"),Rect2(50,4800,1125,200),90,TEAL)
-		if ads != null and ads.privacy_required(): text_in_box("Ad privacy",Rect2(1250,4800,1200,200),90,TEAL)
+		label("PUT IT BACK",470,240,INK)
+		draw_pill(Rect2(680,3040,1140,430),Color.WHITE,CREAM)
+		text_in_box("Play",Rect2(680,3040,1140,410),280,INK)
+		draw_pill(Rect2(680,3540,1140,430),ORANGE,Color("f6a54e"))
+		text_in_box("Levels",Rect2(680,3540,1140,410),260,INK)
+		draw_pill(Rect2(560,4380,1380,220),MENU_BLUE)
+		text_in_box("BEST STREAK",Rect2(580,4380,830,220),122,INK)
+		draw_pill(Rect2(1430,4380,330,220),Color.WHITE)
+		text_in_box(str(best),Rect2(1430,4380,310,220),140,INK)
+		draw_flame(Vector2(1840,4485),125)
+		text_in_box("Usage data: " + ("on" if Telemetry.collecting() else "off"),Rect2(50,4780,1125,200),85,INK)
+		if ads != null and ads.privacy_required(): text_in_box("Ad privacy",Rect2(1250,4780,1200,200),85,INK)
 		return
 	if state == "select":
-		draw_rect(Rect2(Vector2.ZERO,SIZE),INK)
-		label("CHOOSE LEVEL",370,200,CREAM)
+		draw_rect(Rect2(Vector2.ZERO,SIZE),MENU_DARK)
+		draw_rect(Rect2(0,0,SIZE.x,545),MENU_BLUE)
+		label("LEVELS",390,270,INK)
+		draw_pill(Rect2(110,125,275,250),Color.WHITE)
+		text_in_box("◀",Rect2(110,125,275,250),165,INK)
 		for i in LEVELS.size():
 			var box = level_button_rect(i)
-			draw_style_box(menu_style(),box)
-			var title = "%s  %s" % [(str(LEVELS[i]-100)+"b") if LEVELS[i] >= 100 else str(LEVELS[i]),NAMES[LEVELS[i]]]
-			var title_size = mini(100,int(100*1010.0/font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,100).x))
-			text_in_box(title,box,title_size,CREAM)
-		label("Esc / Back to return",4800,90)
+			if box.position.y < 680 or box.end.y > 4710: continue
+			draw_pill(box,Color.WHITE)
+			var id: int = LEVELS[i]
+			var number = (str(id-100)+"b") if id >= 100 else str(id)
+			text_in_box("LEVEL",Rect2(box.position.x+30,box.position.y+50,460,90),95,INK)
+			text_in_box(number,Rect2(box.position.x+50,box.position.y+130,430,155),155,INK)
+			var tile = Rect2(box.end.x-475,box.position.y+12,455,box.size.y-24)
+			draw_thumbnail(id,tile)
+		draw_rect(Rect2(0,4710,SIZE.x,290),MENU_DARK)
+		if select_scroll_max() > 0:
+			var track = Rect2(2450,680,16,3980)
+			draw_rect(track,Color(1,1,1,0.3))
+			draw_rect(Rect2(2450,680+select_scroll/select_scroll_max()*3300,16,680),Color.WHITE)
 		return
 	if background != "": picture(background,Rect2(Vector2.ZERO,SIZE))
 	for i in drawing_order():
@@ -620,15 +680,49 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0,0,0,0.25))
 		caption("TRY AGAIN!",2500,240,RETRY)
 	if paused:
-		draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0.1,0.12,0.17,0.88))
-		label("PAUSED",2300,300,CREAM)
-		label("Tap II to resume",2550,120)
-		label("Tap below for menu",2900,120)
+		draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0,0,0,0.75))
+		draw_pill(Rect2(390,1280,1720,2110),MENU_BLUE,Color.TRANSPARENT,110)
+		label("PAUSED",1740,300,Color.WHITE)
+		text_in_box("Tap ▶ to resume",Rect2(530,1980,1440,190),145,Color.WHITE)
+		draw_pill(Rect2(680,2240,1140,440),Color.WHITE,CREAM,85)
+		text_in_box("▶",Rect2(680,2240,1140,430),240,INK)
+		draw_pill(Rect2(680,2760,1140,460),Color.WHITE,CREAM,85)
+		text_in_box("Menu",Rect2(680,2760,1140,445),270,INK)
 
 func level_button_rect(index: int) -> Rect2:
-	var rows = ceili(LEVELS.size()/2.0)
-	var pitch = minf(330.0,4080.0/rows)
-	return Rect2(100+(index%2)*1150,600+int(index/2)*pitch,1100,pitch-35)
+	return Rect2(145+(index%2)*1220,700+int(index/2)*310-select_scroll,1100,280)
+
+func draw_pill(rect: Rect2, color: Color, shadow: Color = Color.TRANSPARENT, radius: int = -1) -> void:
+	var corner = radius if radius >= 0 else int(minf(rect.size.x,rect.size.y)*0.32)
+	var style = StyleBoxFlat.new()
+	style.bg_color = color
+	style.set_corner_radius_all(corner)
+	if shadow.a > 0:
+		var shadow_style = StyleBoxFlat.new()
+		shadow_style.bg_color = shadow
+		shadow_style.set_corner_radius_all(corner)
+		draw_style_box(shadow_style,Rect2(rect.position+Vector2(16,25),rect.size))
+	draw_style_box(style,rect)
+
+func draw_flame(center: Vector2, radius: float) -> void:
+	var outer = PackedVector2Array([Vector2(0,-1.3),Vector2(.38,-.72),Vector2(.56,-.1),Vector2(.38,.66),Vector2(0,1),Vector2(-.49,.72),Vector2(-.61,.12),Vector2(-.31,-.42)])
+	for i in outer.size(): outer[i] = center+outer[i]*radius
+	var inner = PackedVector2Array([Vector2(0,-.55),Vector2(.27,.12),Vector2(.22,.68),Vector2(0,.84),Vector2(-.29,.61),Vector2(-.25,.04)])
+	for i in inner.size(): inner[i] = center+inner[i]*radius
+	draw_colored_polygon(outer,Color("ff7047"))
+	draw_colored_polygon(inner,Color("ffcf55"))
+
+func draw_thumbnail(id: int, rect: Rect2) -> void:
+	var key = "level_cutout_%d" % id
+	if not textures.has(key):
+		textures[key] = load("res://assets/level_crops/level_%d.png" % id)
+	var texture: Texture2D = textures[key]
+	if texture == null: return
+	var size = texture.get_size()
+	# Crop each actual level render to the card's aspect ratio: no sprite stretching.
+	var source_size = Vector2(size.x,minf(size.y,size.x*rect.size.y/rect.size.x))
+	var source = Rect2(Vector2(0,(size.y-source_size.y)/2),source_size)
+	draw_texture_rect_region(texture,rect,source)
 
 func menu_style() -> StyleBoxFlat:
 	var style = StyleBoxFlat.new()
@@ -734,5 +828,14 @@ func capture_gallery() -> void:
 	queue_redraw()
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("res://verification/level_select.png")
+	select_scroll = select_scroll_max()
+	queue_redraw()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://verification/level_select_end.png")
+	start_round(4)
+	paused = true
+	queue_redraw()
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("res://verification/paused.png")
 	print("GALLERY CAPTURED")
 	get_tree().quit()

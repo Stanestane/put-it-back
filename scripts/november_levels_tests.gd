@@ -151,7 +151,8 @@ func test_bedtime(game) -> void:
 		check(game.fault_count() == before,"Correct bedroom object changes the puzzle")
 		game.paused = true
 		for p in game.pieces:
-			if p.faults > 0: input.click(p.pos)
+			if p.faults > 0 and not Rect2(390,1280,1720,2110).has_point(p.pos): input.click(p.pos)
+		input.click(Vector2(50,4000))
 		check(game.fault_count() == before,"Paused bedroom accepts taps")
 		game.paused = false
 		for p in game.pieces:

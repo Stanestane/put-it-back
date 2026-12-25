@@ -14,8 +14,8 @@ const ORANGE = Color("ffb85b")
 const START_TIME = 10.0
 const MIN_TIME = 3.0
 const TIME_STEP = 0.5
-const LEVELS = [1,2,3,4,5,6,7,107,8,9,109,10,11,12,13,14,114,15,16,17,18,19,20,120,21,22,23,24,25,26,27,28,29,30]
-const NAMES = {1:"Fireplace",2:"Elevator",3:"Plate stack",4:"Tower",5:"Garden",6:"Road junction",7:"Switches",107:"Eight switches",8:"Handles",9:"Tools",109:"Tool sizes",10:"Pencils",11:"Cakes",12:"Ceramics",13:"Windows",14:"Ribbons",114:"Circles",15:"Brick arch",16:"Manhole",17:"Grocery shelf",18:"Pills",19:"Hexagons",20:"Cookie facing",120:"Cookie shift",21:"Bathroom",22:"Bookshelf",23:"Paint tubes",24:"Juice bottles",25:"Drawers",26:"Dessert picture",27:"Dining chairs",28:"Knife shapes",29:"Ice creams",30:"Bedtime"}
+const LEVELS = [1,2,3,4,5,6,7,107,8,9,109,10,11,12,13,14,114,15,16,17,18,19,20,120,21,22,23,24,25,26,27,28,29,30,31,32,33]
+const NAMES = {1:"Fireplace",2:"Elevator",3:"Plate stack",4:"Tower",5:"Garden",6:"Road junction",7:"Switches",107:"Eight switches",8:"Handles",9:"Tools",109:"Tool sizes",10:"Pencils",11:"Cakes",12:"Ceramics",13:"Windows",14:"Ribbons",114:"Circles",15:"Brick arch",16:"Manhole",17:"Grocery shelf",18:"Pills",19:"Hexagons",20:"Cookie facing",120:"Cookie shift",21:"Bathroom",22:"Bookshelf",23:"Paint tubes",24:"Juice bottles",25:"Drawers",26:"Dessert picture",27:"Dining chairs",28:"Knife shapes",29:"Ice creams",30:"Bedtime",31:"Pipes",32:"Shirt stacks",33:"Birds"}
 const ExtraLevels = preload("res://scripts/extra_levels.gd")
 const PuzzleInteraction = preload("res://scripts/puzzle_interaction.gd")
 const PuzzleTests = preload("res://scripts/puzzle_tests.gd")
@@ -686,7 +686,8 @@ func _draw() -> void:
 	pause_style.set_corner_radius_all(35)
 	draw_style_box(pause_style,Rect2(2140,140,250,150))
 	text_in_box("II",Rect2(2140,140,250,150),105,TEAL)
-	if state == "play" and remaining > round_duration - 0.85: caption(prompt,430,145,TEAL)
+	if state == "play" and remaining > round_duration - 0.85:
+		caption(prompt,4730 if level == 33 else 430,145,TEAL)
 	if state == "win": caption("GREAT!",2500,300,SUCCESS)
 	if state == "lose":
 		draw_rect(Rect2(Vector2.ZERO,SIZE),Color(0,0,0,0.25))
@@ -840,9 +841,9 @@ func capture_gallery() -> void:
 		queue_redraw()
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("res://verification/drag_%d.png" % id)
-	for id in [2,7,107,9,109,10,11,15,17,18,19,21,23,24,25,26,27,28,29,30]:
+	for id in [2,7,107,9,109,10,11,15,17,18,19,21,23,24,25,26,27,28,29,30,31,32,33]:
 		start_round(id)
-		remaining = 4.0
+		remaining = round_duration - 1.0
 		for p in pieces:
 			if p.mode == "close": set_drawer_depth(p,0)
 			if p.has("correct_name"): p.name = p.correct_name

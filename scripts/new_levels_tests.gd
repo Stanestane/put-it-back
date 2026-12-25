@@ -1,12 +1,12 @@
 extends RefCounted
-## Exercise the September art packs through mouse and touch input.
+## Exercise level selection and supplied artwork through mouse and touch input.
 var failures: Array[String] = []
 
 func check(ok: bool, message: String) -> void:
 	if not ok and message not in failures: failures.append(message)
 
 func run(game) -> bool:
-	check(game.LEVELS.size() == 34,"Expected 34 playable variants")
+	check(game.LEVELS.size() == 37,"Expected 37 playable variants")
 	game.state = "splash"
 	game.tap(Vector2(1250,3750))
 	check(game.state == "select","Levels button did not open the picker")
@@ -39,6 +39,21 @@ func run(game) -> bool:
 		game.state = "select"
 		game.tap(point)
 		check(game.state == "select","Empty menu space selected a level")
+	for id in [31,32,33]:
+		for touch in [false,true]:
+			game.start_round(id)
+			var input = preload("res://scripts/puzzle_tests.gd").new(game,touch)
+			var faults: int = game.fault_count()
+			input.click(Vector2(50,650))
+			check(faults > 0 and game.fault_count() == faults,"Empty space changed level %d" % id)
+			for piece in game.pieces:
+				if piece.mode != "static" and piece.faults == 0:
+					input.click(piece.pos)
+					check(game.fault_count() == faults,"A correct object changed in level %d" % id)
+					break
+			for piece in game.pieces:
+				if piece.faults > 0: input.click(piece.pos)
+			check(game.state == "win","Mouse or touch could not solve level %d" % id)
 	for touch in [false,true]:
 		game.start_round(25)
 		for p in game.pieces:

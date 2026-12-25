@@ -28,7 +28,13 @@ Version **1.6.2** completes the November feedback: **Eight switches (7b)** match
 
 Version **1.7.0** adds **Bedtime (30)** from the supplied bedroom artwork: tap crooked pillows, rumpled covers, or lit bedside lamps to tidy the scene. Available in random play and Choose Level. See [level 30 notes](docs/level-30.md).
 
-The December menu refresh follows `Downloads/put it back improvements.png`: the title screen has separate **Play** and **Levels** buttons plus the saved best streak and a flame icon; Levels opens a two-column, swipe/scrollable picker with a back button. Its thumbnails use aspect-correct cutouts from all 34 actual level renders in `assets/level_crops/`, rather than stretching single sprites. During a round, **II** opens a dimmed pause screen with explicit **Resume** and **Menu** buttons. Mouse wheel, mouse drag, and touch swipe scroll the picker. The 34 existing puzzle variants and their practice behavior are unchanged.
+The December menu refresh follows `Downloads/put it back improvements.png`: the title screen has separate **Play** and **Levels** buttons plus the saved best streak and a flame icon; Levels opens a two-column, swipe/scrollable picker with a back button. Its thumbnails use aspect-correct cutouts from actual level renders in `assets/level_crops/`, rather than stretching single sprites. During a round, **II** opens a dimmed pause screen with explicit **Resume** and **Menu** buttons. Mouse wheel, mouse drag, and touch swipe scroll the picker.
+
+Version **1.9.0-countdown** adds three puzzles from the supplied December artwork to random Play and Levels.
+
+- **Pipes (31)**. Tap the rotated sections to reconnect the pipe network.
+- **Shirt stacks (32)**. Tap the shifted shirt to line it up with its stack.
+- **Birds (33)**. Tap the odd-colored bird to match the others on its branch.
 
 Fix each scene within its countdown limit. Tap puzzles use a click or tap; books, pencils, paint tubes, juice bottles, knife shapes, and the garden use dragging with a mouse or one finger. Success and timeout both advance automatically. The main menu's **Levels** starts repeating practice rounds. Use **II**, Escape, or Android Back to pause; use **Resume** or **Menu** on the pause screen. Best streak is saved locally. Touch and mouse use the same logical coordinates; portrait artwork is preserved with letterboxing.
 
@@ -47,7 +53,7 @@ Fix each scene within its countdown limit. Tap puzzles use a click or tap; books
 
 All game inscriptions use the bundled Cooper Bold (`assets/fonts/COOPERB.TTF`), extracted from `Corel/COOPERB.zip`. Text has no outlines. The Play label and elevator numerals are drawn with this font instead of using the lettering baked into the original sprites.
 
-There are 34 playable variants. The eight original variants remain: fireplace, tower windows, drawer handles, building windows, ribbon tiles, circle tiles, road manhole, and pills. The additional puzzles use the supplied artwork: elevator buttons (2), plates (3), garden (5), junction cover (6), switches (7), tools (9), pencils (10), cakes (11), ceramics (12), brick arch (15), grocery shelf (17), hexagons (19), cookies (20 and 20b), bathroom tiles (21), bookshelf (22), paint tubes (23), juice bottles (24), drawers (25), and dessert picture (26). Original level numbers are preserved; the previously unnumbered dessert picture is assigned 26. The eight-switch, tool-size, circle, and cookie-shift variants use internal IDs 107, 109, 114, and 120. Plate-size ordering (103) has been removed.
+There are 37 playable variants. The eight original variants remain: fireplace, tower windows, drawer handles, building windows, ribbon tiles, circle tiles, road manhole, and pills. The additional puzzles use the supplied artwork: elevator buttons (2), plates (3), garden (5), junction cover (6), switches (7), tools (9), pencils (10), cakes (11), ceramics (12), brick arch (15), grocery shelf (17), hexagons (19), cookies (20 and 20b), bathroom tiles (21), bookshelf (22), paint tubes (23), juice bottles (24), drawers (25), and dessert picture (26). Original level numbers are preserved; the previously unnumbered dessert picture is assigned 26. The eight-switch, tool-size, circle, and cookie-shift variants use internal IDs 107, 109, 114, and 120. Plate-size ordering (103) has been removed.
 
 The September art packs add four puzzles, available in both random play and the level picker:
 

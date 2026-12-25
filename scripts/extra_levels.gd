@@ -2,9 +2,13 @@ extends RefCounted
 const Stacks = preload("res://scripts/stack_puzzles.gd")
 const References = preload("res://scripts/reference_levels.gd")
 const November = preload("res://scripts/november_levels.gd")
+const December = preload("res://scripts/december_levels.gd")
 ## Additional scenes composed from the supplied PNG exports.
 static func build(g, id: int) -> void:
 	match id:
+		31,32,33:
+			December.build(g,id)
+			return
 		17,27,28,29,30:
 			November.build(g,id)
 			return
